@@ -96,6 +96,28 @@ class TestHalfDay:
     def test_christmas_eve_weekday(self):
         assert is_half_day(date(2024, 12, 24))  # Tuesday
 
+    def test_july_3_early_close_monday_through_thursday(self):
+        assert is_half_day(date(2023, 7, 3))  # Monday
+        assert is_half_day(date(2018, 7, 3))  # Tuesday
+        assert is_half_day(date(2024, 7, 3))  # Wednesday
+        assert is_half_day(date(2025, 7, 3))  # Thursday
+
+    def test_no_early_close_when_july_4_falls_on_saturday(self):
+        # July 4 on a Saturday is observed Friday July 3, and NYSE does not
+        # shorten the Thursday before it: 2015-07-02, 2020-07-02 and
+        # 2026-07-02 were all full 16:00 sessions. 2026-07-02 is confirmed
+        # from the bars themselves -- A traded 865K shares 13:00-16:00 that
+        # day against 824K on the ordinary 07-01.
+        for d in (date(2015, 7, 2), date(2020, 7, 2), date(2026, 7, 2)):
+            assert not is_half_day(d), d
+            assert market_close_time(d) == time(16, 0), d
+
+    def test_no_early_close_when_july_4_falls_on_sunday_or_monday(self):
+        # 2021: July 4 Sunday, observed Monday July 5; Friday 07-02 was full.
+        # 2022: July 4 Monday; Friday 07-01 was full.
+        assert not is_half_day(date(2021, 7, 2))
+        assert not is_half_day(date(2022, 7, 1))
+
 
 class TestMarketHours:
     def test_open_time(self):
