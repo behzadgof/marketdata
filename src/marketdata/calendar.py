@@ -170,11 +170,16 @@ def _nyse_half_days(year: int) -> set[date]:
     """NYSE early close days (1:00 PM ET)."""
     half_days: set[date] = set()
 
-    # Day before Independence Day (if weekday)
-    jul4_obs = _independence_day(year)
-    day_before = jul4_obs - timedelta(days=1)
-    if day_before.weekday() < 5:
-        half_days.add(day_before)
+    # July 3, when it falls Monday-Thursday. This is anchored on the calendar
+    # July 3, not on the day before the *observed* holiday: when July 4 is a
+    # Saturday the holiday is observed Friday July 3 and the Thursday before
+    # it is a full session (2015, 2020, 2026). Anchoring on the observed date
+    # made 2026-07-02 a 13:00 close, which truncated every RTH daily bar
+    # built for it. July 3 on a Friday only happens in exactly that case, and
+    # then it is the holiday itself.
+    jul3 = date(year, 7, 3)
+    if jul3.weekday() < 4:
+        half_days.add(jul3)
 
     # Black Friday (day after Thanksgiving)
     bf = _thanksgiving(year) + timedelta(days=1)
